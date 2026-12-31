@@ -552,6 +552,7 @@ fn webos_4_tries_its_bindings_in_order_and_remembers_the_one_that_works() {
         serial,
         media_id: "_m1".into(),
         dest: Rect::new(0.0, 0.0, 1920.0, 1080.0),
+        full: true,
         playing: true
     }));
     // ACB refuses: uMediaServer's own display window is next.
@@ -606,8 +607,233 @@ fn acb_follows_the_pipelines_play_state() {
     assert!(m.take_actions().contains(&Action::AcbState(AcbState::Playing)));
     m.set_video_rect(None);
     assert_eq!(m.take_actions(), [Action::AcbPlace { dest: Rect::new(0.0, 0.0, 1920.0, 1080.0), full: true }]);
+    // Letterboxed 2.39:1 and pillarboxed 4:3 pass full: false so ACB keeps the fitted rectangle.
+    msg(&mut m, serial, json!({ "videoInfo": { "width": 1920, "height": 804 } }), t0);
+    assert!(m.take_actions().contains(&Action::AcbPlace { dest: Rect::new(0.0, 138.0, 1920.0, 804.0), full: false }));
+    msg(&mut m, serial, json!({ "videoInfo": { "width": 1440, "height": 1080 } }), t0);
+    assert!(m.take_actions().contains(&Action::AcbPlace { dest: Rect::new(240.0, 0.0, 1440.0, 1080.0), full: false }));
+    msg(&mut m, serial, json!({ "videoInfo": { "width": 1920, "height": 1080 } }), t0);
+    assert!(m.take_actions().contains(&Action::AcbPlace { dest: Rect::new(0.0, 0.0, 1920.0, 1080.0), full: true }));
     m.unload();
     assert!(m.take_actions().contains(&Action::AcbState(AcbState::Unloaded)));
+}
+
+#[test]
+fn acb_sends_video_data_whether_video_info_arrives_before_or_after_binding() {
+    let t0 = Instant::now();
+    let memory = PlaneMemory { firmware: "4.4.3-22".into(), winner: Some(Candidate::Acb), failed: Vec::new() };
+    let mut m = Machine::new(
+        Config { app_id: "app.pley.tv".into(), plane: PlaneKind::Legacy, acb_available: true, table: None, scale: 2.0 },
+        memory,
+    );
+
+    // Case 1: videoInfo arrives before loadCompleted / AcbBound (common for direct files).
+    let serial = m.load(movie(), None, t0);
+    m.input(Input::Loaded { serial, answer: Ok("_m1".into()) }, t0);
+    msg(
+        &mut m,
+        serial,
+        json!({
+            "videoInfo": {
+                "width": 1920,
+                "height": 1080,
+                "frameRate": 23.976,
+                "scanType": "progressive",
+                "mode3D": "2d",
+                "hdrType": "none",
+                "pixelAspectRatio": "1:1",
+                "bitRate": 1_761_496
+            }
+        }),
+        t0,
+    );
+    m.take_actions();
+    msg(&mut m, serial, json!({ "loadCompleted": { "mediaId": "_m1" } }), t0);
+    assert!(m.take_actions().iter().any(|a| matches!(a, Action::AcbBind { full: true, .. })));
+    m.input(Input::AcbBound { serial, ok: true }, t0);
+    let actions = m.take_actions();
+    let Some(Action::AcbVideoData(raw)) = actions.iter().find(|a| matches!(a, Action::AcbVideoData(_))) else {
+        panic!("expected AcbVideoData after AcbBound, got {actions:?}");
+    };
+    let data: Value = serde_json::from_str(raw).unwrap();
+    assert_eq!(data["context"], "_m1");
+    assert_eq!(data["content"], "movie");
+    assert_eq!(data["video"]["width"], 1920);
+    assert_eq!(data["video"]["height"], 1080);
+    assert_eq!(data["video"]["scanType"], "VIDEO_PROGRESSIVE");
+    assert_eq!(data["video"]["data3D"], json!({ "originalPattern": "2d", "currentPattern": "2d", "typeLR": "LR" }));
+    assert_eq!(data["video"]["adaptive"], false);
+    assert_eq!(data["video"]["path"], "network");
+    assert!(data["video"].get("hdrType").is_none(), "SDR omits hdrType instead of sending \"none\"");
+
+    // Case 2: a second playback unloads the first ACB and sends videoInfo arriving after AcbBound.
+    let mut hls = LoadRequest::new("file:///tmp/usb/sda/sda1/film.mkv", MediaKind::Hls);
+    hls.autoplay = true;
+    let serial2 = m.load(hls, None, t0);
+    assert!(m.take_actions().contains(&Action::AcbState(AcbState::Unloaded)));
+    m.input(Input::Loaded { serial: serial2, answer: Ok("_m2".into()) }, t0);
+    msg(&mut m, serial2, json!({ "loadCompleted": { "mediaId": "_m2" } }), t0);
+    assert!(m.take_actions().iter().any(|a| matches!(a, Action::AcbBind { media_id, .. } if media_id == "_m2")));
+    m.input(Input::AcbBound { serial: serial2, ok: true }, t0);
+    assert!(m.take_actions().is_empty(), "no videoInfo yet");
+    msg(
+        &mut m,
+        serial2,
+        json!({
+            "videoInfo": {
+                "width": 3840,
+                "height": 2080,
+                "frameRate": { "num": 24000, "den": 1001 },
+                "scanType": "VIDEO_INTERLACED",
+                "mode3D": "bottom_top",
+                "hdrType": "HDR10",
+                "SEI": { "maxContentLightLevel": 739 },
+                "VUI": { "transferCharacteristics": 16 }
+            }
+        }),
+        t0,
+    );
+    let actions = m.take_actions();
+    let Some(Action::AcbVideoData(raw)) = actions.iter().find(|a| matches!(a, Action::AcbVideoData(_))) else {
+        panic!("expected AcbVideoData on late videoInfo, got {actions:?}");
+    };
+    let data: Value = serde_json::from_str(raw).unwrap();
+    assert_eq!(data["context"], "_m2");
+    assert_eq!(data["video"]["scanType"], "VIDEO_INTERLACED");
+    assert_eq!(
+        data["video"]["data3D"],
+        json!({ "originalPattern": "top_bottom", "currentPattern": "top_bottom", "typeLR": "RL" })
+    );
+    assert_eq!(data["video"]["hdrType"], "HDR10");
+    assert_eq!(data["video"]["mediaSei"]["maxContentLightLevel"], 739);
+    assert_eq!(data["video"]["mediaVui"]["transferCharacteristics"], 16);
+    assert_eq!(data["video"]["adaptive"], true);
+    assert_eq!(data["video"]["path"], "file");
+}
+
+#[test]
+fn a_remembered_acb_winner_retries_once_and_stays_remembered_if_fallback_also_fails() {
+    let t0 = Instant::now();
+    let memory =
+        PlaneMemory { firmware: "4.4.3-22".into(), winner: Some(Candidate::Acb), failed: vec![Candidate::AppIdOnly] };
+    let mut m = Machine::new(
+        Config { app_id: "app.pley.tv".into(), plane: PlaneKind::Legacy, acb_available: true, table: None, scale: 2.0 },
+        memory,
+    );
+
+    let serial = loaded(&mut m, movie(), t0);
+    assert!(m.take_actions().iter().any(|a| matches!(a, Action::AcbBind { .. })));
+
+    // First refusal: retries ACB once without forgetting the winner.
+    m.input(Input::AcbBound { serial, ok: false }, t0);
+    let actions = m.take_actions();
+    assert!(actions.iter().any(|a| matches!(a, Action::AcbBind { .. })), "expected ACB retry, got {actions:?}");
+    assert!(!actions.iter().any(|a| matches!(a, Action::Remember(_))));
+    assert_eq!(m.plane(), Plane::Legacy(Candidate::Acb));
+
+    // Second refusal: falls back to DisplayWindow for this playback without blacklisting ACB.
+    m.input(Input::AcbBound { serial, ok: false }, t0);
+    let actions = m.take_actions();
+    assert!(calls(&actions).iter().any(|(method, _)| *method == Method::SetDisplayWindow));
+    assert!(!actions.iter().any(|a| matches!(a, Action::Remember(_))));
+    assert_eq!(m.plane(), Plane::Legacy(Candidate::Acb));
+
+    // DisplayWindow also refuses: ACB stays the remembered winner for the next playback.
+    let err = Failure { code: -1, message: "Unknown method".into() };
+    m.input(Input::Answered { serial, method: Method::SetDisplayWindow, error: Some(err) }, t0);
+    assert!(m.take_actions().is_empty());
+    assert_eq!(m.plane(), Plane::Legacy(Candidate::Acb));
+
+    // Next playback retries ACB right away.
+    let serial2 = loaded(&mut m, movie(), t0);
+    assert!(m.take_actions().iter().any(|a| matches!(a, Action::AcbBind { .. })));
+    // If ACB fails twice and DisplayWindow actually succeeds, DisplayWindow becomes the new winner.
+    m.input(Input::AcbBound { serial: serial2, ok: false }, t0);
+    m.take_actions();
+    m.input(Input::AcbBound { serial: serial2, ok: false }, t0);
+    m.take_actions();
+    msg(&mut m, serial2, json!({ "playing": {} }), t0);
+    assert!(m.take_actions().contains(&Action::WakeAfter(PLANE_CHECK_DELAY)));
+    m.tick(t0 + PLANE_CHECK_DELAY);
+    assert_eq!(m.take_actions(), [Action::CheckPlane { serial: serial2, media_id: "_m1".into() }]);
+    m.input(Input::PlaneShown { serial: serial2, shown: Some(true) }, t0 + PLANE_CHECK_DELAY);
+    let actions = m.take_actions();
+    assert!(matches!(&actions[..], [Action::Remember(mem)] if mem.winner == Some(Candidate::DisplayWindow)));
+    assert_eq!(m.plane(), Plane::Legacy(Candidate::DisplayWindow));
+}
+
+#[test]
+fn ruled_out_acb_releases_its_handle_and_stops_getting_video_data() {
+    let t0 = Instant::now();
+    let mut m = machine(PlaneKind::Legacy, true);
+    let serial = loaded(&mut m, movie(), t0);
+    m.take_actions();
+    msg(&mut m, serial, json!({ "playing": {} }), t0);
+    m.take_actions();
+    m.tick(t0 + PLANE_CHECK_DELAY);
+    m.take_actions();
+
+    // AppIdOnly fails -> ACB binds and succeeds.
+    m.input(Input::PlaneShown { serial, shown: Some(false) }, t0 + PLANE_CHECK_DELAY);
+    m.take_actions();
+    m.input(Input::AcbBound { serial, ok: true }, t0 + PLANE_CHECK_DELAY);
+    m.take_actions();
+
+    // Plane check rules ACB out -> handle is unloaded and DisplayWindow is tried.
+    m.tick(t0 + PLANE_CHECK_DELAY * 2);
+    m.take_actions();
+    m.input(Input::PlaneShown { serial, shown: Some(false) }, t0 + PLANE_CHECK_DELAY * 2);
+    let actions = m.take_actions();
+    assert!(actions.contains(&Action::AcbState(AcbState::Unloaded)), "expected ACB unload, got {actions:?}");
+    assert!(calls(&actions).iter().any(|(method, _)| *method == Method::SetDisplayWindow));
+
+    // Later videoInfo updates go to DisplayWindow, never to the ruled-out ACB handle.
+    msg(&mut m, serial, json!({ "videoInfo": { "width": 1920, "height": 1080, "frameRate": 24.0 } }), t0);
+    let actions = m.take_actions();
+    assert!(!actions.iter().any(|a| matches!(a, Action::AcbVideoData(_) | Action::AcbPlace { .. })), "{actions:?}");
+    assert!(calls(&actions).iter().any(|(method, _)| *method == Method::SetDisplayWindow));
+}
+
+#[test]
+fn when_every_candidate_fails_memory_resets_and_next_playback_starts_over() {
+    let t0 = Instant::now();
+    let mut m = machine(PlaneKind::Legacy, true);
+    let serial = loaded(&mut m, movie(), t0);
+    m.take_actions();
+    msg(&mut m, serial, json!({ "playing": {} }), t0);
+    m.take_actions();
+    m.tick(t0 + PLANE_CHECK_DELAY);
+    m.take_actions();
+
+    // AppIdOnly fails -> ACB fails -> DisplayWindow fails -> memory resets.
+    m.input(Input::PlaneShown { serial, shown: Some(false) }, t0 + PLANE_CHECK_DELAY);
+    m.take_actions();
+    m.input(Input::AcbBound { serial, ok: false }, t0 + PLANE_CHECK_DELAY);
+    m.take_actions();
+    let err = Failure { code: -1, message: "Unknown method".into() };
+    m.input(Input::Answered { serial, method: Method::SetDisplayWindow, error: Some(err) }, t0 + PLANE_CHECK_DELAY);
+    let actions = m.take_actions();
+    assert_eq!(
+        actions,
+        [Action::Remember(PlaneMemory { firmware: "4.10.2-31".into(), winner: None, failed: Vec::new() })]
+    );
+
+    // Next playback starts over and checks the plane again.
+    let serial2 = loaded(&mut m, movie(), t0);
+    m.take_actions();
+    msg(&mut m, serial2, json!({ "playing": {} }), t0);
+    assert!(m.take_actions().contains(&Action::WakeAfter(PLANE_CHECK_DELAY)));
+
+    // An already-exhausted memory loaded from disk is also reset on startup.
+    let exhausted = PlaneMemory { firmware: "4.10.2-31".into(), winner: None, failed: Candidate::ALL.to_vec() };
+    let mut fresh = Machine::new(
+        Config { app_id: "app.pley.tv".into(), plane: PlaneKind::Legacy, acb_available: true, table: None, scale: 2.0 },
+        exhausted,
+    );
+    let serial3 = loaded(&mut fresh, movie(), t0);
+    fresh.take_actions();
+    msg(&mut fresh, serial3, json!({ "playing": {} }), t0);
+    assert!(fresh.take_actions().contains(&Action::WakeAfter(PLANE_CHECK_DELAY)));
 }
 
 #[test]

@@ -16,10 +16,17 @@ use crate::facts::CodecTable;
 
 /// uMediaServer's service.
 pub const SERVICE: &str = "luna://com.webos.media";
+/// webOS 4.x's app-switching control block service.
+pub const ACB_SERVICE: &str = "luna://com.webos.service.acb";
 
 /// The address of one of uMediaServer's methods.
 pub fn uri(method: &str) -> String {
     format!("{SERVICE}/{method}")
+}
+
+/// The address of one of the ACB service's methods (webOS 4.x).
+pub fn acb_uri(method: &str) -> String {
+    format!("{ACB_SERVICE}/{method}")
 }
 
 /// The largest picture a stream declares, which LG's pipeline allocates its
@@ -270,6 +277,7 @@ mod tests {
     #[test]
     fn commands_name_the_media() {
         assert_eq!(uri("load"), "luna://com.webos.media/load");
+        assert_eq!(acb_uri("getForegroundAppInfo"), "luna://com.webos.service.acb/getForegroundAppInfo");
         assert_eq!(media("_m1"), json!({ "mediaId": "_m1" }));
         assert_eq!(foreground("_m1"), json!({ "connectionId": "_m1" }));
         assert_eq!(seek("_m1", 61_000), json!({ "mediaId": "_m1", "position": 61_000 }));

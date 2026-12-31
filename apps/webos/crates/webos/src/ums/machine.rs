@@ -23,7 +23,7 @@ use std::time::{Duration, Instant};
 use pley_base::Rect;
 use pley_core::media::{AudioTrack, EngineEvent, EngineStats, LoadRequest};
 use pley_core::model::DynamicRange;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use super::payload;
 use super::plane::{Candidate, Plane, PlaneMemory};
@@ -126,12 +126,15 @@ pub enum Action {
         serial: u64,
         media_id: String,
         dest: Rect,
+        full: bool,
         playing: bool,
     },
     AcbPlace {
         dest: Rect,
         full: bool,
     },
+    /// Send the video's format to ACB so it unmutes the video plane (webOS 4.x).
+    AcbVideoData(String),
     AcbState(AcbState),
     /// Ask whether the picture is on screen; the verdict comes back as [`Input::PlaneShown`].
     CheckPlane {
@@ -275,6 +278,8 @@ struct Session {
     sent_duration: Option<Option<u64>>,
     tracks: Vec<AudioTrack>,
     video: Video,
+    /// The latest `videoInfo` payload, for ACB's `setMediaVideoData` on webOS 4.x.
+    video_info: Option<Value>,
     video_codec: Option<String>,
     /// `sourceInfo` listed a video stream, whatever it said of its size.
     video_listed: bool,
@@ -286,6 +291,7 @@ struct Session {
     candidate: Option<Candidate>,
     check_at: Option<Instant>,
     acb_bound: bool,
+    winner_retried: bool,
 }
 
 /// A session the TV took the decoder from, to rebuild where it was.
@@ -315,7 +321,10 @@ pub struct Machine {
 
 impl Machine {
     /// A machine with what was learned about this firmware's 4.x bindings.
-    pub fn new(cfg: Config, memory: PlaneMemory) -> Machine {
+    pub fn new(cfg: Config, mut memory: PlaneMemory) -> Machine {
+        if memory.exhausted(cfg.acb_available) {
+            memory.reset();
+        }
         Machine {
             cfg,
             memory,
@@ -401,6 +410,7 @@ impl Machine {
             sent_duration: None,
             tracks: Vec::new(),
             video: Video { par: 1.0, ..Video::default() },
+            video_info: None,
             video_codec: None,
             video_listed: false,
             container: req.container.clone(),
@@ -411,6 +421,7 @@ impl Machine {
             candidate,
             check_at: None,
             acb_bound: false,
+            winner_retried: false,
             req,
         });
         serial
@@ -586,8 +597,17 @@ impl Machine {
             Input::PlaneShown { .. } => {}
             Input::AcbBound { serial, ok } if self.current(serial) => {
                 if ok {
-                    if let Some(s) = &mut self.session {
+                    let video_data = if let Some(s) = &mut self.session {
                         s.acb_bound = true;
+                        s.media_id
+                            .as_deref()
+                            .zip(s.video_info.as_ref())
+                            .map(|(id, body)| acb_video_data(id, body, &s.req))
+                    } else {
+                        None
+                    };
+                    if let Some(data) = video_data {
+                        self.actions.push(Action::AcbVideoData(data));
                     }
                 } else {
                     self.binding_failed(now);
@@ -676,7 +696,7 @@ impl Machine {
                 self.actions.push(Action::PlaceWindow { serial, source, dest });
             }
             (PlaneKind::Legacy, Some(Candidate::Acb)) if s.acb_bound => {
-                self.actions.push(Action::AcbPlace { dest, full: self.rect.is_none() });
+                self.actions.push(Action::AcbPlace { dest, full: is_full_plane(dest) });
             }
             (PlaneKind::Legacy, Some(Candidate::DisplayWindow)) => {
                 if let (true, Some(id)) = (s.completed, &s.media_id) {
@@ -885,15 +905,37 @@ impl Machine {
         }
     }
 
+    /// Releases the active ACB handle, if any, so it stops receiving video
+    /// data and state updates.
+    fn release_acb(&mut self) {
+        if let Some(s) = &mut self.session
+            && s.acb_bound
+        {
+            s.acb_bound = false;
+            self.actions.push(Action::AcbState(AcbState::Unloaded));
+        }
+    }
+
+    fn schedule_plane_check(&mut self, now: Instant) {
+        if let Some(s) = &mut self.session
+            && s.shown
+        {
+            s.check_at = Some(now + PLANE_CHECK_DELAY);
+            self.actions.push(Action::WakeAfter(PLANE_CHECK_DELAY));
+        }
+    }
+
     /// Binds a pipeline already loaded through a 4.x candidate.
     fn bind(&mut self, candidate: Candidate) {
+        self.release_acb();
         let dest = self.dest(self.session.as_ref().map(|s| &s.video));
+        let full = is_full_plane(dest);
         let Some(s) = &mut self.session else { return };
         let (Some(id), serial) = (s.media_id.clone(), s.serial) else { return };
         s.candidate = Some(candidate);
         match candidate {
             Candidate::Acb => {
-                self.actions.push(Action::AcbBind { serial, media_id: id, dest, playing: s.want_play });
+                self.actions.push(Action::AcbBind { serial, media_id: id, dest, full, playing: s.want_play });
             }
             Candidate::DisplayWindow => {
                 let payload = payload::display_window(&id, None, ints(dest));
@@ -903,27 +945,62 @@ impl Machine {
         }
     }
 
-    /// The candidate in use didn't bind the picture: remember it and try the
-    /// next one that can bind a loaded pipeline.
+    /// The candidate in use didn't bind the picture: retry a candidate that
+    /// worked before once, else remember the failure, try the next one that can
+    /// bind a loaded pipeline, and start over once every candidate has failed.
     fn binding_failed(&mut self, now: Instant) {
         let Some(current) = self.session.as_ref().and_then(|s| s.candidate) else { return };
+        self.release_acb();
+
+        // A candidate that worked on this firmware before gets one retry before
+        // falling back for this playback, and stays the remembered winner
+        // unless another candidate actually binds the picture.
+        if self.memory.winner == Some(current) {
+            let retried = self.session.as_ref().is_some_and(|s| s.winner_retried);
+            if !retried && current.binds_after_load() {
+                if let Some(s) = &mut self.session {
+                    s.winner_retried = true;
+                }
+                crate::log::line(&format!("ums: {} refused; retrying", current.name()));
+                self.bind(current);
+                self.schedule_plane_check(now);
+                return;
+            }
+            if let Some(next) =
+                self.memory.next_after(Some(current), self.cfg.acb_available).filter(|c| c.binds_after_load())
+            {
+                crate::log::line(&format!(
+                    "ums: the picture isn't bound by {}; trying {}",
+                    current.name(),
+                    next.name()
+                ));
+                self.bind(next);
+                self.schedule_plane_check(now);
+            }
+            return;
+        }
+
+        // A fallback candidate failed while a previous winner is remembered:
+        // keep that winner for the next playback.
+        if self.memory.winner.is_some() {
+            return;
+        }
+
         if !self.memory.failed.contains(&current) {
             self.memory.failed.push(current);
         }
-        if self.memory.winner == Some(current) {
-            self.memory.winner = None;
+        if self.memory.exhausted(self.cfg.acb_available) {
+            crate::log::line("ums: no binding worked; starting over on the next playback");
+            self.memory.reset();
+            self.actions.push(Action::Remember(self.memory.clone()));
+            return;
         }
         self.actions.push(Action::Remember(self.memory.clone()));
         let next = self.memory.next_after(Some(current), self.cfg.acb_available).filter(|c| c.binds_after_load());
         if let Some(next) = next {
             crate::log::line(&format!("ums: the picture isn't bound by {}; trying {}", current.name(), next.name()));
             self.bind(next);
-            if let Some(s) = &mut self.session
-                && s.shown
-            {
-                s.check_at = Some(now + PLANE_CHECK_DELAY);
-                self.actions.push(Action::WakeAfter(PLANE_CHECK_DELAY));
-            }
+            self.schedule_plane_check(now);
         }
     }
 
@@ -933,6 +1010,7 @@ impl Machine {
             Some(true) => {
                 if self.memory.winner != Some(current) {
                     crate::log::line(&format!("ums: the picture is bound by {}", current.name()));
+                    self.memory.failed.retain(|c| *c != current);
                     self.memory.winner = Some(current);
                     self.actions.push(Action::Remember(self.memory.clone()));
                 }
@@ -969,14 +1047,16 @@ impl Machine {
 
     /// The first picture is on screen.
     fn picture(&mut self, now: Instant) {
-        let undecided = self.cfg.plane == PlaneKind::Legacy && self.memory.undecided(self.cfg.acb_available);
+        let check = self.cfg.plane == PlaneKind::Legacy
+            && (self.memory.undecided(self.cfg.acb_available)
+                || self.session.as_ref().is_some_and(|s| s.winner_retried || s.candidate != self.memory.winner));
         let Some(s) = &mut self.session else { return };
         if s.shown {
             return;
         }
         s.shown = true;
         self.events.push(EngineEvent::FirstPicture);
-        if undecided {
+        if check {
             s.check_at = Some(now + PLANE_CHECK_DELAY);
             self.actions.push(Action::WakeAfter(PLANE_CHECK_DELAY));
         }
@@ -1068,6 +1148,8 @@ impl Machine {
         let Some(s) = &mut self.session else { return };
         let num = |k: &str| body.get(k).and_then(Value::as_f64).filter(|v| *v > 0.0);
         let (Some(width), Some(height)) = (num("width"), num("height")) else { return };
+        s.video_info = Some(body.clone());
+        let acb_data = s.acb_bound.then(|| s.media_id.as_deref().map(|id| acb_video_data(id, body, &s.req))).flatten();
         let fps = match body.get("frameRate") {
             Some(Value::Object(r)) => {
                 let (n, d) = (r.get("num").and_then(Value::as_f64), r.get("den").and_then(Value::as_f64));
@@ -1103,6 +1185,9 @@ impl Machine {
         // A new raster (an HLS rung, the first picture) places the picture again.
         if raster {
             self.place();
+        }
+        if let Some(data) = acb_data {
+            self.actions.push(Action::AcbVideoData(data));
         }
     }
 
@@ -1222,6 +1307,100 @@ pub fn fit(area: Rect, aspect: f32) -> Rect {
     }
 }
 
+/// Builds the JSON payload `AcbAPI_setMediaVideoData` expects from
+/// uMediaServer's `videoInfo` body, matching LG's `NDL_Media` wrapper so
+/// `AcbService` unmutes the hardware video plane on webOS 4.x.
+pub fn acb_video_data(media_id: &str, body: &Value, req: &LoadRequest) -> String {
+    let width = body.get("width").and_then(Value::as_f64).unwrap_or(0.0).round() as i64;
+    let height = body.get("height").and_then(Value::as_f64).unwrap_or(0.0).round() as i64;
+    let fps = match body.get("frameRate") {
+        Some(Value::Object(r)) => {
+            let (n, d) = (r.get("num").and_then(Value::as_f64), r.get("den").and_then(Value::as_f64));
+            n.zip(d).filter(|(_, d)| *d > 0.0).map(|(n, d)| n / d)
+        }
+        Some(v) => v.as_f64(),
+        None => None,
+    }
+    .filter(|f| f.is_finite() && *f > 0.0)
+    .unwrap_or(0.0);
+    let scan = body.get("scanType").and_then(Value::as_str).filter(|s| !s.is_empty()).map_or_else(
+        || "VIDEO_PROGRESSIVE".to_string(),
+        |s| {
+            let kind = s.strip_prefix("VIDEO_").or_else(|| s.strip_prefix("video_")).unwrap_or(s);
+            format!("VIDEO_{}", kind.to_ascii_uppercase())
+        },
+    );
+    let bit_rate = body.get("bitRate").and_then(Value::as_f64).unwrap_or(0.0).round() as i64;
+    let (par_w, par_h) = pixel_aspect_parts(body.get("pixelAspectRatio")).unwrap_or((1, 1));
+    let (pattern, type_lr) = mode_3d(body.get("mode3D").and_then(Value::as_str));
+    let path = if req.url.starts_with("file://") { "file" } else { "network" };
+    let mut video = json!({
+        "width": width,
+        "height": height,
+        "frameRate": fps,
+        "scanType": scan,
+        "bitRate": bit_rate,
+        "pixelAspectRatio": { "width": par_w, "height": par_h },
+        "data3D": { "originalPattern": pattern, "currentPattern": pattern, "typeLR": type_lr },
+        "adaptive": req.kind.is_hls(),
+        "path": path,
+    });
+    if let Some(hdr) =
+        body.get("hdrType").and_then(Value::as_str).filter(|s| !s.is_empty() && !s.eq_ignore_ascii_case("none"))
+    {
+        video["hdrType"] = json!(hdr);
+    }
+    if let Some(sei) = body.get("SEI") {
+        video["mediaSei"] = sei.clone();
+    }
+    if let Some(vui) = body.get("VUI") {
+        video["mediaVui"] = vui.clone();
+    }
+    json!({
+        "context": media_id,
+        "content": "movie",
+        "video": video,
+    })
+    .to_string()
+}
+
+/// Maps uMediaServer's `mode3D` (`"2d"`, `"side_by_side_LR"`, `"bottom_top"`, …)
+/// to the `(pattern, typeLR)` pair `tv.display` accepts (defaulting to `"2d"`).
+fn mode_3d(raw: Option<&str>) -> (String, &'static str) {
+    let Some(mode) = raw.filter(|s| !s.is_empty() && !s.eq_ignore_ascii_case("none")) else {
+        return ("2d".into(), "LR");
+    };
+    if mode == "bottom_top" {
+        return ("top_bottom".into(), "RL");
+    }
+    if let Some(base) = mode.strip_suffix("_RL") {
+        return (base.into(), "RL");
+    }
+    if let Some(base) = mode.strip_suffix("_LR") {
+        return (base.into(), "LR");
+    }
+    (mode.into(), "LR")
+}
+
+/// A pixel aspect ratio's integer width and height from `{"width", "height"}` or `"w:h"`.
+fn pixel_aspect_parts(v: Option<&Value>) -> Option<(i64, i64)> {
+    let (w, h) = match v? {
+        Value::Object(o) => (o.get("width")?.as_f64()?.round() as i64, o.get("height")?.as_f64()?.round() as i64),
+        Value::String(s) => {
+            let (w, h) = s.split_once(':')?;
+            (w.trim().parse().ok()?, h.trim().parse().ok()?)
+        }
+        _ => return None,
+    };
+    (w > 0 && h > 0).then_some((w, h))
+}
+
 fn ints(r: Rect) -> [i32; 4] {
     [r.x.round() as i32, r.y.round() as i32, r.w.round() as i32, r.h.round() as i32]
+}
+
+/// Whether `dest` covers the entire 1920×1080 plane: ACB's `isFullScreen`
+/// flag ignores the destination rectangle and stretches non-16:9 video if set.
+fn is_full_plane(dest: Rect) -> bool {
+    ints(dest) == [0, 0, PLANE_RECT.w as i32, PLANE_RECT.h as i32]
 }

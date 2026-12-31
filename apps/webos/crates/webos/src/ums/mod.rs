@@ -39,7 +39,7 @@ use crate::luna::{Luna, LunaError, Subscription};
 use crate::net::{self, TvNetwork};
 use crate::sdl::ExportedWindow;
 use acb::Acb;
-use machine::{Action, Config, Failure, Input, Machine, Method, PlaneKind};
+use machine::{AcbState, Action, Config, Failure, Input, Machine, Method, PlaneKind};
 use plane::{Plane, PlaneMemory};
 
 /// The bus name the engine's registration takes, for process `pid`.
@@ -72,12 +72,18 @@ pub struct UmsConfig {
 /// The engine.
 pub struct UmsEngine {
     machine: Machine,
+    app_id: String,
+    /// The media pipeline's registration (`com.webos.media.client.pley<pid>`),
+    /// whose role on webOS 4 permits outbound calls only to `com.webos.media`.
     luna: Option<Luna>,
+    /// The TV services' anonymous registration, used for `com.webos.service.acb`
+    /// on webOS 4.x.
+    services: Option<Luna>,
     waker: Waker,
     inbox: Arc<Mutex<Vec<Input>>>,
     windows: HashMap<u64, ExportedWindow>,
     subscriptions: HashMap<u64, Subscription>,
-    acb: Option<&'static Mutex<Acb>>,
+    acb: Option<Acb>,
     memory_file: PathBuf,
     events: Vec<EngineEvent>,
     /// The TV's network speed for Info, which the pipeline doesn't give; `network_bps` reads it.
@@ -87,20 +93,22 @@ pub struct UmsEngine {
 }
 
 impl UmsEngine {
-    /// An engine on `luna` (none off the TV: every load then fails), waking
+    /// An engine on `luna` (none off the TV: every load then fails), with
+    /// `services` for non-`com.webos.media` calls (ACB on webOS 4.x), waking
     /// the main loop with `waker` when the pipeline has news. Make it on the
     /// thread that runs the controller, which is the window's.
-    pub fn new(luna: Option<Luna>, waker: Waker, cfg: UmsConfig) -> UmsEngine {
+    pub fn new(luna: Option<Luna>, services: Option<Luna>, waker: Waker, cfg: UmsConfig) -> UmsEngine {
         let exported = ExportedWindow::available();
-        let acb = if exported { None } else { Acb::get(&cfg.app_id) };
+        let acb_available = !exported && Acb::available();
         let memory_file = cfg.data_dir.join(plane::FILE);
         let text = std::fs::read_to_string(&memory_file).ok();
         let memory = PlaneMemory::for_firmware(text.as_deref(), &cfg.firmware);
+        let app_id = cfg.app_id.clone();
         let machine = Machine::new(
             Config {
                 app_id: cfg.app_id,
                 plane: if exported { PlaneKind::Exported } else { PlaneKind::Legacy },
-                acb_available: acb.is_some(),
+                acb_available,
                 table: cfg.table,
                 scale: cfg.scale,
             },
@@ -108,12 +116,14 @@ impl UmsEngine {
         );
         UmsEngine {
             machine,
+            app_id,
             luna,
+            services,
             waker,
             inbox: Arc::new(Mutex::new(Vec::new())),
             windows: HashMap::new(),
             subscriptions: HashMap::new(),
-            acb,
+            acb: None,
             memory_file,
             events: Vec::new(),
             network: Mutex::new(TvNetwork::new(net::PROC_NET_DEV)),
@@ -172,27 +182,52 @@ impl UmsEngine {
             Action::DestroyWindow { serial } => {
                 self.windows.remove(&serial);
             }
-            Action::AcbBind { serial, media_id, dest, playing } => {
-                let full = dest == video_full();
-                let ok = self.acb.is_some_and(|acb| lock(acb).bind(&media_id, dest, full, playing));
+            Action::AcbBind { serial, media_id, dest, full, playing } => {
+                // Release any previous handle before creating a fresh one: a
+                // registered ACB handle refuses `setSinkType` and `setMediaId`.
+                self.acb = None;
+                self.acb = Acb::bind(&self.app_id, &media_id, dest, full, playing);
+                let ok = self.acb.is_some();
                 self.machine.input(Input::AcbBound { serial, ok }, now);
             }
             Action::AcbPlace { dest, full } => {
-                if let Some(acb) = self.acb {
-                    lock(acb).place(dest, full);
+                if let Some(acb) = &mut self.acb {
+                    acb.place(dest, full);
+                }
+            }
+            Action::AcbVideoData(data) => {
+                if let Some(acb) = &mut self.acb {
+                    acb.set_video_data(&data);
+                }
+            }
+            Action::AcbState(AcbState::Unloaded) => {
+                if let Some(mut acb) = self.acb.take() {
+                    acb.set_state(AcbState::Unloaded);
                 }
             }
             Action::AcbState(state) => {
-                if let Some(acb) = self.acb {
-                    lock(acb).set_state(state);
+                if let Some(acb) = &mut self.acb {
+                    acb.set_state(state);
                 }
             }
             Action::CheckPlane { serial, media_id } => {
-                let Some(luna) = &self.luna else { return };
+                let Some(luna) = self.services.as_ref().or(self.luna.as_ref()) else { return };
                 let (inbox, waker) = (self.inbox.clone(), self.waker.clone());
-                let uri = payload::uri(Method::GetForegroundAppInfo.name());
+                let uri = payload::acb_uri(Method::GetForegroundAppInfo.name());
                 luna.call_with(&uri, &json!({}), CHECK_TIMEOUT, move |answer| {
-                    let shown = answer.ok().and_then(|v| plane::shown_in(&v, &media_id));
+                    let shown = match answer {
+                        Ok(v) => {
+                            let shown = plane::shown_in(&v, &media_id);
+                            if shown.is_none() {
+                                crate::log::line(&format!("ums: getForegroundAppInfo gave no verdict: {v}"));
+                            }
+                            shown
+                        }
+                        Err(e) => {
+                            crate::log::line(&format!("ums: getForegroundAppInfo failed: {e}"));
+                            None
+                        }
+                    };
                     push(&inbox, &waker, Input::PlaneShown { serial, shown });
                 });
             }
@@ -256,14 +291,6 @@ impl UmsEngine {
 fn push(inbox: &Mutex<Vec<Input>>, waker: &Waker, input: Input) {
     inbox.lock().unwrap_or_else(|e| e.into_inner()).push(input);
     waker.wake();
-}
-
-fn lock(acb: &Mutex<Acb>) -> std::sync::MutexGuard<'_, Acb> {
-    acb.lock().unwrap_or_else(|e| e.into_inner())
-}
-
-fn video_full() -> Rect {
-    crate::sdl::video::FULL
 }
 
 /// A bus error as the machine sees it.

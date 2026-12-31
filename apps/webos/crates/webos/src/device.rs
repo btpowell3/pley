@@ -601,6 +601,7 @@ impl Device for WebosDevice {
         let scale = pley_platform::canvas_scale(sdl::PLANE.0, sdl::PLANE.1);
         let tv = UmsEngine::new(
             luna.clone(),
+            self.inner.luna.clone(),
             self.inner.waker.clone(),
             UmsConfig {
                 app_id: self.inner.app_id.clone(),

@@ -8,11 +8,11 @@
 //!
 //! 1. the load's `option.appId` alone, with the transparent interface;
 //! 2. LG's ACB (`libAcbAPI.so.1`) given the pipeline's `mediaId`: sink, media
-//!    id, `LOADED`, display window, `PLAYING`, without `setMediaVideoData`
-//!    (which failed with `ERROR_06` for an address playback);
+//!    id, `LOADED`, display window, `PLAYING`, plus `setMediaVideoData` once
+//!    `videoInfo` arrives so `AcbService` unmutes the hardware video plane;
 //! 3. uMediaServer's own `setDisplayWindow`.
 //!
-//! A candidate is judged once the pipeline plays: uMediaServer's
+//! A candidate is judged once the pipeline plays: `com.webos.service.acb`'s
 //! `getForegroundAppInfo` lists the foreground app's pipelines with the
 //! rectangles the TV gives them; a pipeline with a rectangle is on screen.
 
@@ -123,6 +123,17 @@ impl PlaneMemory {
             .into_iter()
             .find(|c| Some(*c) != current && !self.failed.contains(c) && (acb_available || *c != Candidate::Acb))
     }
+
+    /// Whether every available candidate has failed without a winner.
+    pub fn exhausted(&self, acb_available: bool) -> bool {
+        self.winner.is_none() && self.next_after(None, acb_available).is_none()
+    }
+
+    /// Forgets past failures so the candidates are tried again from the start.
+    pub fn reset(&mut self) {
+        self.winner = None;
+        self.failed.clear();
+    }
 }
 
 /// Whether `getForegroundAppInfo`'s answer shows `media_id` on screen: one of
@@ -155,8 +166,12 @@ mod tests {
         assert!(!m.undecided(true));
         m.winner = None;
         m.failed = Candidate::ALL.to_vec();
+        assert!(m.exhausted(true));
         assert_eq!(m.choose(true), Candidate::AppIdOnly);
         assert!(!m.undecided(true));
+        m.reset();
+        assert!(!m.exhausted(true));
+        assert!(m.undecided(true));
     }
 
     #[test]
